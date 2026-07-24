@@ -47,80 +47,6 @@ function resourceTotalsToList(totals: Map<ResourceId, number>): ResourceAmount[]
 
 export type BuildTotalCost = { money: number; resources: readonly ResourceAmount[] };
 
-/**
- * Total price of buying `quantity` copies starting from `ownedCount`, summed as a
- * sequence of individual purchases so the per-copy price growth compounds
- * correctly for money and for every resource.
- */
-export function getBuildTotalCost(
-  config: BuildingConfig,
-  ownedCount: number,
-  quantity: number,
-): BuildTotalCost {
-  let money = 0;
-  const resourceTotals = new Map<ResourceId, number>();
-
-  for (let i = 0; i < quantity; i += 1) {
-    const unit = getBuildingUnitCost(config, ownedCount + i);
-    money += unit.money;
-    addToResourceTotals(resourceTotals, unit.resources);
-  }
-
-  return { money, resources: resourceTotalsToList(resourceTotals) };
-}
-
-export type BuildPlan = { count: number; totalCost: BuildTotalCost };
-
-/**
- * How many of the requested `quantity` copies the player can actually afford —
- * checking money and every required resource together — and the summed cost of
- * exactly those copies. Stops as soon as the next copy would exceed money or any
- * single resource currently in the warehouse, so a request for ×100 with enough
- * stone for only 37 yields `{ count: 37 }`.
- */
-export function planBuild(
-  money: number,
-  warehouse: Warehouse,
-  config: BuildingConfig,
-  ownedCount: number,
-  quantity: number,
-): BuildPlan {
-  if (!Number.isFinite(money) || quantity <= 0) {
-    return { count: 0, totalCost: { money: 0, resources: [] } };
-  }
-
-  let totalMoney = 0;
-  const resourceTotals = new Map<ResourceId, number>();
-  let count = 0;
-
-  for (let i = 0; i < quantity; i += 1) {
-    const unit = getBuildingUnitCost(config, ownedCount + i);
-    const nextMoney = totalMoney + unit.money;
-
-    if (money < nextMoney) {
-      break;
-    }
-
-    const fitsInStock = unit.resources.every((resource) => {
-      const projected = (resourceTotals.get(resource.resourceId) ?? 0) + resource.amount;
-      return projected <= warehouse[resource.resourceId].amount;
-    });
-
-    if (!fitsInStock) {
-      break;
-    }
-
-    totalMoney = nextMoney;
-    addToResourceTotals(resourceTotals, unit.resources);
-    count += 1;
-  }
-
-  return {
-    count,
-    totalCost: { money: totalMoney, resources: resourceTotalsToList(resourceTotals) },
-  };
-}
-
 export type ConstructionShortfall = {
   missingMoney: number;
   missingResources: readonly ResourceAmount[];
@@ -151,4 +77,82 @@ export function getConstructionShortfall(
   }
 
   return { missingMoney, missingResources };
+}
+
+export type BuildQuote = {
+  /** Price of the full requested `quantity`, regardless of what's affordable right now. */
+  requestedCost: BuildTotalCost;
+  /** How many of the requested `quantity` copies the player can actually afford right now. */
+  affordableCount: number;
+  /** Summed price of exactly `affordableCount` copies. */
+  affordableCost: BuildTotalCost;
+  /** What's missing for the next copy beyond `affordableCount`, or `null` if none is missing. */
+  nextUnitShortfall: ConstructionShortfall | null;
+};
+
+/**
+ * Single canonical mass-build calculation, used by both the UI (to show price and
+ * affordability) and the store (to charge the exact affordable amount) — a single
+ * sequential pass over `quantity` computes the nominal price of the whole request
+ * and the affordable prefix together, instead of two independent passes over the
+ * same range. Per-copy price growth compounds correctly because each copy's cost
+ * is computed and rounded individually (see `getBuildingUnitCost`), not derived
+ * from a closed-form formula.
+ *
+ * Money and every required resource are checked together per copy, and — because
+ * price only grows with `ownedCount` — once a copy is unaffordable every later one
+ * is too, so the affordable prefix stops growing there while the nominal total
+ * keeps accumulating for the rest of the request.
+ */
+export function getBuildQuote(
+  money: number,
+  warehouse: Warehouse,
+  config: BuildingConfig,
+  ownedCount: number,
+  quantity: number,
+): BuildQuote {
+  const requestedTotals = new Map<ResourceId, number>();
+  const affordableTotals = new Map<ResourceId, number>();
+
+  let requestedMoney = 0;
+  let affordableMoney = 0;
+  let affordableCount = 0;
+  let stillAffordable = Number.isFinite(money);
+
+  for (let i = 0; i < quantity; i += 1) {
+    const unit = getBuildingUnitCost(config, ownedCount + i);
+    requestedMoney += unit.money;
+    addToResourceTotals(requestedTotals, unit.resources);
+
+    if (!stillAffordable) {
+      continue;
+    }
+
+    const nextMoney = affordableMoney + unit.money;
+    const fitsInStock =
+      money >= nextMoney &&
+      unit.resources.every((resource) => {
+        const projected = (affordableTotals.get(resource.resourceId) ?? 0) + resource.amount;
+        return projected <= warehouse[resource.resourceId].amount;
+      });
+
+    if (!fitsInStock) {
+      stillAffordable = false;
+      continue;
+    }
+
+    affordableMoney = nextMoney;
+    addToResourceTotals(affordableTotals, unit.resources);
+    affordableCount += 1;
+  }
+
+  return {
+    requestedCost: { money: requestedMoney, resources: resourceTotalsToList(requestedTotals) },
+    affordableCount,
+    affordableCost: { money: affordableMoney, resources: resourceTotalsToList(affordableTotals) },
+    nextUnitShortfall:
+      affordableCount < quantity
+        ? getConstructionShortfall(money, warehouse, config, ownedCount + affordableCount)
+        : null,
+  };
 }

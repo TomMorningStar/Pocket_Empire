@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * Shared, dependency-free control for pausing icon CSS animations that are not
@@ -92,4 +92,69 @@ export function useIconAnimationPause(): (element: HTMLElement | null) => void {
       applyState(element);
     }
   }, []);
+}
+
+/**
+ * Coordinates deferring animation start until after the first painted frame,
+ * batched across every icon that asks in the same tick — e.g. a whole tab of
+ * building cards mounting at once schedules a single pair of `rAF` callbacks,
+ * not one per card. `null` scheduled state means no batch is in flight.
+ */
+let scheduledFrame: number | null = null;
+const pendingBatch = new Set<() => void>();
+
+function resolveBatch(): void {
+  scheduledFrame = null;
+  const notify = [...pendingBatch];
+  pendingBatch.clear();
+  notify.forEach((resolve) => resolve());
+}
+
+function scheduleFirstFrameBatch(): void {
+  if (scheduledFrame !== null) {
+    return;
+  }
+
+  // If `rAF` is unavailable there is nothing to defer past, so resolve
+  // immediately rather than leaving icons stuck static forever (fails open,
+  // same as `ensureObserver` above when `IntersectionObserver` is missing).
+  if (typeof requestAnimationFrame === 'undefined') {
+    resolveBatch();
+    return;
+  }
+
+  // Two nested `rAF` calls: the first still runs before the browser paints the
+  // current (static) frame; the second only runs before the *next* frame, so by
+  // the time it fires the static frame is guaranteed to have actually painted.
+  scheduledFrame = requestAnimationFrame(() => {
+    scheduledFrame = requestAnimationFrame(resolveBatch);
+  });
+}
+
+/**
+ * `false` on first mount — render the icon's static pose so the browser paints a
+ * cheap first frame — then flips to `true` once, right after that frame has
+ * painted, via the shared batch above. Every icon that mounts while a batch is
+ * still pending joins it instead of starting a new one; an icon mounting later
+ * (once no batch is in flight) starts a fresh one, so a lazily-mounted tab still
+ * gets its own deferred first frame.
+ */
+export function useDeferredIconAnimation(): boolean {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    if (ready) {
+      return;
+    }
+
+    const resolve = () => setReady(true);
+    pendingBatch.add(resolve);
+    scheduleFirstFrameBatch();
+
+    return () => {
+      pendingBatch.delete(resolve);
+    };
+  }, [ready]);
+
+  return ready;
 }
