@@ -20,7 +20,9 @@
   transform-style: preserve-3d;
   user-select: none;
   pointer-events: none;
-  filter: drop-shadow(0 5px 3px rgb(84 35 4 / 18%)) drop-shadow(0 14px 12px rgb(84 35 4 / 18%));
+  /* One drop-shadow instead of two stacked ones: half the raster+blur passes on an
+     already filter-heavy SVG, tuned to still read as a soft ambient shadow. */
+  filter: drop-shadow(0 9px 7px rgb(84 35 4 / 20%));
 }
 
 .bodyGroup {

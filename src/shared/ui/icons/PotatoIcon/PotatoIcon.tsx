@@ -144,14 +144,12 @@ export function PotatoIcon({ size, animated = true, className = '', label }: Pot
             filter={`url(#${uid}-potato-icon-inner-shadow)`}
           />
 
+          {/* Same silhouette painted with both the light-gradient fill and the rim-gradient
+              stroke in one pass — two overlaid paths with identical `d` would paint the same
+              pixels but cost an extra SVG node and a second stroke pass for no visual gain. */}
           <path
             d="M151 27C201 27 233 64 242 119C252 178 235 234 193 265C157 291 102 283 72 240C43 198 44 131 65 80C83 37 113 27 151 27Z"
             fill={`url(#${uid}-potato-icon-light)`}
-          />
-
-          <path
-            d="M151 27C201 27 233 64 242 119C252 178 235 234 193 265C157 291 102 283 72 240C43 198 44 131 65 80C83 37 113 27 151 27Z"
-            fill="none"
             stroke={`url(#${uid}-potato-icon-rim)`}
             strokeWidth="3"
           />
