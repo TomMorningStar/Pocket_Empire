@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useId, type CSSProperties } from 'react';
 
 import styles from './WheatIcon.module.css';
 
@@ -32,7 +32,7 @@ const CENTER_GRAINS: Grain[] = [
   { x: 64, y: 82, r: 1, rot: 0 },
 ];
 
-function Grain({ x, y, r, rot }: Grain) {
+function GrainShape({ x, y, r, rot, gradientId }: Grain & { gradientId: string }) {
   return (
     <g transform={`translate(${x} ${y}) rotate(${rot}) scale(${r})`}>
       <ellipse
@@ -40,7 +40,7 @@ function Grain({ x, y, r, rot }: Grain) {
         cy="0"
         rx="9"
         ry="15"
-        fill="url(#wheat-grain)"
+        fill={`url(#${gradientId})`}
         stroke="#a86a1c"
         strokeWidth="2"
       />
@@ -51,6 +51,8 @@ function Grain({ x, y, r, rot }: Grain) {
 }
 
 export function WheatIcon({ size, animated = false, className = '', label }: WheatIconProps) {
+  const uid = useId();
+  const grainGradientId = `${uid}-wheat-grain`;
   const style = size === undefined ? undefined : ({ '--icon-size': `${size}px` } as CSSProperties);
 
   const rootClassName = [styles.root, animated ? styles.animated : styles.static, className]
@@ -76,7 +78,7 @@ export function WheatIcon({ size, animated = false, className = '', label }: Whe
       >
         <defs>
           <linearGradient
-            id="wheat-grain"
+            id={grainGradientId}
             x1="-9"
             y1="-15"
             x2="9"
@@ -88,7 +90,7 @@ export function WheatIcon({ size, animated = false, className = '', label }: Whe
             <stop className={styles.grainC} offset="1" />
           </linearGradient>
           <linearGradient
-            id="wheat-stem"
+            id={`${uid}-wheat-stem`}
             x1="60"
             y1="90"
             x2="68"
@@ -98,7 +100,7 @@ export function WheatIcon({ size, animated = false, className = '', label }: Whe
             <stop className={styles.stemA} offset="0" />
             <stop className={styles.stemB} offset="1" />
           </linearGradient>
-          <filter id="wheat-drop" x="-30%" y="-20%" width="160%" height="150%">
+          <filter id={`${uid}-wheat-drop`} x="-30%" y="-20%" width="160%" height="150%">
             <feDropShadow
               dx="0"
               dy="3"
@@ -111,25 +113,25 @@ export function WheatIcon({ size, animated = false, className = '', label }: Whe
 
         <g className={styles.float}>
           <g className={styles.breathe}>
-            <g className={styles.tilt} filter="url(#wheat-drop)">
+            <g className={styles.tilt} filter={`url(#${uid}-wheat-drop)`}>
               {/* stem + leaves */}
               <path
                 d="M64 118 C64 100 64 78 64 58"
                 fill="none"
-                stroke="url(#wheat-stem)"
+                stroke={`url(#${uid}-wheat-stem)`}
                 strokeWidth="7"
                 strokeLinecap="round"
               />
               <path
                 d="M64 104 C52 102 42 94 36 80 C50 80 60 88 64 100 Z"
-                fill="url(#wheat-stem)"
+                fill={`url(#${uid}-wheat-stem)`}
                 stroke="#4f6f2c"
                 strokeWidth="1.5"
                 strokeLinejoin="round"
               />
               <path
                 d="M64 104 C76 102 86 94 92 80 C78 80 68 88 64 100 Z"
-                fill="url(#wheat-stem)"
+                fill={`url(#${uid}-wheat-stem)`}
                 stroke="#4f6f2c"
                 strokeWidth="1.5"
                 strokeLinejoin="round"
@@ -144,13 +146,13 @@ export function WheatIcon({ size, animated = false, className = '', label }: Whe
 
               {/* grain heads */}
               {LEFT_GRAINS.map((g, i) => (
-                <Grain key={`l${i}`} {...g} />
+                <GrainShape key={`l${i}`} {...g} gradientId={grainGradientId} />
               ))}
               {RIGHT_GRAINS.map((g, i) => (
-                <Grain key={`r${i}`} {...g} />
+                <GrainShape key={`r${i}`} {...g} gradientId={grainGradientId} />
               ))}
               {CENTER_GRAINS.map((g, i) => (
-                <Grain key={`c${i}`} {...g} />
+                <GrainShape key={`c${i}`} {...g} gradientId={grainGradientId} />
               ))}
             </g>
           </g>

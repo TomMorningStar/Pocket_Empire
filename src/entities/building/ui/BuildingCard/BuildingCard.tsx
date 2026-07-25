@@ -1,10 +1,9 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useShallow } from 'zustand/react/shallow';
 import {
-  getBuildTotalCost,
-  getConstructionShortfall,
-  planBuild,
+  getBuildQuote,
   type BuildTotalCost,
   type ConstructionShortfall,
 } from '../../../../domain/economy';
@@ -21,7 +20,10 @@ import type {
 } from '../../../../domain/types';
 import { ResourceAmountIcons } from '../../../resource';
 import { formatMoney, formatNumber, formatPercent } from '../../../../shared/i18n';
-import { useIconAnimationPause } from '../../../../shared/lib/iconAnimation';
+import {
+  useDeferredIconAnimation,
+  useIconAnimationPause,
+} from '../../../../shared/lib/iconAnimation';
 import { EmojiIcon } from '../../../../shared/ui/EmojiIcon/EmojiIcon';
 import { BoxIcon } from '../../../../shared/ui/icons/BoxIcon/BoxIcon';
 import {
@@ -109,6 +111,11 @@ export function BuildingCard({ config, quantity }: BuildingCardProps) {
   const ownedCount = useGameStore(selectBuildingOwnedCount(config.id));
   const status = useGameStore(selectBuildingStatus(config.id));
   const iconRef = useIconAnimationPause();
+  // Render the icon's static pose on first mount so the browser paints a cheap
+  // first frame, then switch it on once that frame has actually painted (see
+  // `useDeferredIconAnimation`) instead of every card starting its animation
+  // (and the `will-change` layer it implies) immediately at mount.
+  const animateIcon = useDeferredIconAnimation();
 
   const isBuilt = ownedCount >= 1;
   const isHousing = config.category === 'housing';
@@ -141,7 +148,7 @@ export function BuildingCard({ config, quantity }: BuildingCardProps) {
       title={statusLabel || undefined}
     >
       <div className="building-card__icon" ref={iconRef}>
-        <EmojiIcon emoji={config.emoji} animated />
+        <EmojiIcon emoji={config.emoji} animated={animateIcon} />
       </div>
 
       <div className="building-card__content">
@@ -232,7 +239,7 @@ export function BuildingCard({ config, quantity }: BuildingCardProps) {
  */
 function StorageIndicator({ config }: { config: BuildingConfig }) {
   const { t } = useTranslation();
-  const outputIds = config.outputs.map((output) => output.resourceId);
+  const outputIds = useMemo(() => config.outputs.map((output) => output.resourceId), [config]);
   const slots = useGameStore(useShallow(selectResourceSlots(outputIds)));
 
   const totalAmount = slots.reduce((sum, slot) => sum + slot.amount, 0);
@@ -282,27 +289,45 @@ function BuildButton({
 }) {
   const { t } = useTranslation();
   const money = useGameStore(selectMoney);
-  const costResourceIds = config.constructionCost.resources.map((resource) => resource.resourceId);
+  const costResourceIds = useMemo(
+    () => config.constructionCost.resources.map((resource) => resource.resourceId),
+    [config],
+  );
   const costResourceSlots = useGameStore(useShallow(selectResourceSlots(costResourceIds)));
   const buyBuilding = useGameStore((state) => state.buyBuilding);
 
-  const warehouse = {} as Warehouse;
-  costResourceIds.forEach((resourceId, index) => {
-    warehouse[resourceId] = costResourceSlots[index];
-  });
+  // `costResourceSlots` keeps its previous reference (via `useShallow`) whenever
+  // none of these resources actually changed, so this only rebuilds when the
+  // stock behind the price actually moves — not on every unrelated money tick.
+  const warehouse = useMemo(() => {
+    const nextWarehouse = {} as Warehouse;
+    costResourceIds.forEach((resourceId, index) => {
+      nextWarehouse[resourceId] = costResourceSlots[index];
+    });
+    return nextWarehouse;
+  }, [costResourceIds, costResourceSlots]);
 
-  const plan = planBuild(money, warehouse, config, ownedCount, quantity);
-  const canBuild = plan.count >= 1;
-  const cost = formatConstructionCost(getBuildTotalCost(config, ownedCount, quantity), t);
-  const shortfall = canBuild
-    ? null
-    : getConstructionShortfall(money, warehouse, config, ownedCount);
+  // Single canonical pass for both the displayed price and live affordability —
+  // see `getBuildQuote`. It still depends on `money`, so this recomputes on every
+  // tick money changes, but as one combined pass rather than two independent ones.
+  const quote = useMemo(
+    () => getBuildQuote(money, warehouse, config, ownedCount, quantity),
+    [money, warehouse, config, ownedCount, quantity],
+  );
+  const canBuild = quote.affordableCount >= 1;
+  const cost = useMemo(
+    () => formatConstructionCost(quote.requestedCost, t),
+    [quote.requestedCost, t],
+  );
+  // Matches the pre-existing UX: the "missing X" hint only appears when not even
+  // one copy is affordable, not for a partial ×N fulfillment.
+  const shortfall = canBuild ? null : quote.nextUnitShortfall;
 
   return (
     <div className="building-card__build-block">
       <button
         type="button"
-        className="building-card__build-button glass-btn"
+        className="building-card__build-button glass-btn glass-btn--nested"
         onClick={() => buyBuilding(config.id, quantity)}
         disabled={!canBuild}
         aria-label={t('buildingCard.buildCountAria', {
@@ -325,7 +350,7 @@ function BuildButton({
 /** Subscribes only to the auto-sell flags of this building's outputs. */
 function AutoSellToggles({ config }: { config: BuildingConfig }) {
   const { t } = useTranslation();
-  const outputIds = config.outputs.map((output) => output.resourceId);
+  const outputIds = useMemo(() => config.outputs.map((output) => output.resourceId), [config]);
   const flags = useGameStore(useShallow(selectAutoSellFlags(outputIds)));
   const toggleAutoSell = useGameStore((state) => state.toggleAutoSell);
 
@@ -369,26 +394,34 @@ function BlockReasonText({
   fallback: string;
 }) {
   const { t } = useTranslation();
-  const inputIds = config.inputs.map((input) => input.resourceId);
-  const outputIds = config.outputs.map((output) => output.resourceId);
+  const inputIds = useMemo(() => config.inputs.map((input) => input.resourceId), [config]);
+  const outputIds = useMemo(() => config.outputs.map((output) => output.resourceId), [config]);
   const inputSlots = useGameStore(useShallow(selectResourceSlots(inputIds)));
   const outputSlots = useGameStore(useShallow(selectResourceSlots(outputIds)));
   const outputAutoSell = useGameStore(useShallow(selectAutoSellFlags(outputIds)));
 
   // Reconstruct just the slice of the warehouse/auto-sell this recipe needs so the
-  // shared domain query can compute the exact missing amount or overflow.
-  const warehouse = {} as Warehouse;
-  inputIds.forEach((resourceId, index) => {
-    warehouse[resourceId] = inputSlots[index];
-  });
-  outputIds.forEach((resourceId, index) => {
-    warehouse[resourceId] = outputSlots[index];
-  });
+  // shared domain query can compute the exact missing amount or overflow. Only
+  // rebuilt when the underlying slots/flags actually change (stable references
+  // from `useShallow` above), not on every render this component happens to get.
+  const warehouse = useMemo(() => {
+    const nextWarehouse = {} as Warehouse;
+    inputIds.forEach((resourceId, index) => {
+      nextWarehouse[resourceId] = inputSlots[index];
+    });
+    outputIds.forEach((resourceId, index) => {
+      nextWarehouse[resourceId] = outputSlots[index];
+    });
+    return nextWarehouse;
+  }, [inputIds, inputSlots, outputIds, outputSlots]);
 
-  const autoSell = {} as Record<ResourceId, boolean>;
-  outputIds.forEach((resourceId, index) => {
-    autoSell[resourceId] = outputAutoSell[index];
-  });
+  const autoSell = useMemo(() => {
+    const nextAutoSell = {} as Record<ResourceId, boolean>;
+    outputIds.forEach((resourceId, index) => {
+      nextAutoSell[resourceId] = outputAutoSell[index];
+    });
+    return nextAutoSell;
+  }, [outputIds, outputAutoSell]);
 
   // Workforce is checked before inputs/output space in the domain (see
   // `startCycle`), so when that is the actual reason, don't independently ask

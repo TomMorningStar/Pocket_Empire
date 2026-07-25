@@ -22,6 +22,22 @@
   padding: 18px 10px 0 18px;
 }
 
+/*
+ * A visited tab stays mounted (see GamePage.tsx) instead of remounting its
+ * cards/SVG/observers on every switch; `display: contents` keeps its wrapper
+ * out of the `.app__main` flex layout so its children lay out exactly as if
+ * the wrapper were not there. `[hidden]` (native attribute, toggled per tab)
+ * takes over when inactive: no box at all, so it can't be tab-navigated to,
+ * is not announced by screen readers, and its CSS animations stop running.
+ */
+.app__tab-panel {
+  display: contents;
+}
+
+.app__tab-panel[hidden] {
+  display: none;
+}
+
 @media (max-width: 720px) {
   .app__main {
     padding: 16px 0 0 14px;

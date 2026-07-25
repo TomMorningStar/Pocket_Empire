@@ -11,6 +11,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "i18n:check": "node --import ./scripts/i18n-check/register.mjs scripts/i18n-check/check.mjs",
+    "bench:production": "node --import ./scripts/production-bench/register.mjs scripts/production-bench/bench.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

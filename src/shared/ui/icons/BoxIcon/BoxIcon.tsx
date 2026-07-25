@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useId, type CSSProperties } from 'react';
 
 import styles from './BoxIcon.module.css';
 
@@ -10,6 +10,7 @@ type BoxIconProps = {
 };
 
 export function BoxIcon({ size, animated = false, className = '', label }: BoxIconProps) {
+  const uid = useId();
   const style = size === undefined ? undefined : ({ '--icon-size': `${size}px` } as CSSProperties);
 
   const rootClassName = [styles.root, animated ? styles.animated : styles.static, className]
@@ -35,7 +36,7 @@ export function BoxIcon({ size, animated = false, className = '', label }: BoxIc
       >
         <defs>
           <linearGradient
-            id="box-top"
+            id={`${uid}-box-top`}
             x1="30"
             y1="20"
             x2="96"
@@ -46,7 +47,7 @@ export function BoxIcon({ size, animated = false, className = '', label }: BoxIc
             <stop className={styles.topB} offset="1" />
           </linearGradient>
           <linearGradient
-            id="box-left"
+            id={`${uid}-box-left`}
             x1="20"
             y1="52"
             x2="64"
@@ -57,7 +58,7 @@ export function BoxIcon({ size, animated = false, className = '', label }: BoxIc
             <stop className={styles.leftB} offset="1" />
           </linearGradient>
           <linearGradient
-            id="box-right"
+            id={`${uid}-box-right`}
             x1="108"
             y1="52"
             x2="64"
@@ -68,7 +69,7 @@ export function BoxIcon({ size, animated = false, className = '', label }: BoxIc
             <stop className={styles.rightB} offset="1" />
           </linearGradient>
           <radialGradient
-            id="box-glow"
+            id={`${uid}-box-glow`}
             cx="0"
             cy="0"
             r="1"
@@ -79,32 +80,32 @@ export function BoxIcon({ size, animated = false, className = '', label }: BoxIc
             <stop offset="0.7" stopColor="#fff4df" stopOpacity="0.04" />
             <stop offset="1" stopColor="#fff4df" stopOpacity="0" />
           </radialGradient>
-          <filter id="box-drop" x="-30%" y="-25%" width="160%" height="155%">
+          <filter id={`${uid}-box-drop`} x="-30%" y="-25%" width="160%" height="155%">
             <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#3a2410" floodOpacity="0.42" />
           </filter>
         </defs>
 
         <g className={styles.float}>
           <g className={styles.breathe}>
-            <g className={styles.tilt} filter="url(#box-drop)">
+            <g className={styles.tilt} filter={`url(#${uid}-box-drop)`}>
               {/* faces */}
               <path
                 d="M64 20 L110 46 L64 72 L18 46 Z"
-                fill="url(#box-top)"
+                fill={`url(#${uid}-box-top)`}
                 stroke="#7a5326"
                 strokeWidth="2"
                 strokeLinejoin="round"
               />
               <path
                 d="M18 46 L64 72 L64 122 L18 96 Z"
-                fill="url(#box-left)"
+                fill={`url(#${uid}-box-left)`}
                 stroke="#5e3f1c"
                 strokeWidth="2"
                 strokeLinejoin="round"
               />
               <path
                 d="M64 72 L110 46 L110 96 L64 122 Z"
-                fill="url(#box-right)"
+                fill={`url(#${uid}-box-right)`}
                 stroke="#5e3f1c"
                 strokeWidth="2"
                 strokeLinejoin="round"
@@ -136,7 +137,7 @@ export function BoxIcon({ size, animated = false, className = '', label }: BoxIc
                 strokeLinejoin="round"
                 opacity="0.35"
               />
-              <path d="M64 20 L110 46 L64 72 L18 46 Z" fill="url(#box-glow)" />
+              <path d="M64 20 L110 46 L64 72 L18 46 Z" fill={`url(#${uid}-box-glow)`} />
             </g>
           </g>
         </g>

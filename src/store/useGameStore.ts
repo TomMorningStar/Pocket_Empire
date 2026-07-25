@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { BUILDINGS } from '../domain/buildings';
-import { getSaleIncome, planBuild } from '../domain/economy';
+import { getBuildQuote, getSaleIncome } from '../domain/economy';
 import { createInitialGameData } from '../domain/initialState';
 import { advanceAllBuildings } from '../domain/production';
 import { clearSave, loadGameData, saveGameData } from '../domain/save';
@@ -17,18 +17,18 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const existing = state.ownedBuildings[buildingId];
     const ownedCount = existing?.ownedCount ?? 0;
 
-    const plan = planBuild(state.money, state.warehouse, config, ownedCount, quantity);
+    const quote = getBuildQuote(state.money, state.warehouse, config, ownedCount, quantity);
 
-    if (plan.count <= 0) {
+    if (quote.affordableCount <= 0) {
       return;
     }
 
-    // Money and resources are validated together by planBuild; deduct both in one
-    // atomic update so a building is never partially paid for.
+    // Money and resources are validated together by getBuildQuote; deduct both in
+    // one atomic update so a building is never partially paid for.
     let nextWarehouse = state.warehouse;
 
-    if (plan.totalCost.resources.length > 0) {
-      const removalResult = removeResources(state.warehouse, plan.totalCost.resources);
+    if (quote.affordableCost.resources.length > 0) {
+      const removalResult = removeResources(state.warehouse, quote.affordableCost.resources);
 
       if (!removalResult.ok) {
         return;
@@ -38,17 +38,17 @@ export const useGameStore = create<GameState>()((set, get) => ({
     }
 
     const nextBuilding: OwnedBuilding = existing
-      ? { ...existing, ownedCount: ownedCount + plan.count }
+      ? { ...existing, ownedCount: ownedCount + quote.affordableCount }
       : {
           id: buildingId,
-          ownedCount: plan.count,
+          ownedCount: quote.affordableCount,
           progressMs: 0,
           isCycleActive: false,
           status: 'idle',
         };
 
     set({
-      money: state.money - plan.totalCost.money,
+      money: state.money - quote.affordableCost.money,
       warehouse: nextWarehouse,
       ownedBuildings: {
         ...state.ownedBuildings,
@@ -56,7 +56,9 @@ export const useGameStore = create<GameState>()((set, get) => ({
       },
     });
     get().saveGame();
-    useNoticesStore.getState().addNotice({ kind: 'building_built', buildingId, count: plan.count });
+    useNoticesStore
+      .getState()
+      .addNotice({ kind: 'building_built', buildingId, count: quote.affordableCount });
   },
 
   sellAll: (resourceId: ResourceId) => {

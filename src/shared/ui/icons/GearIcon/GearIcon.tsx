@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useId, type CSSProperties } from 'react';
 
 import styles from './GearIcon.module.css';
 
@@ -55,6 +55,7 @@ function GearTeeth({
 }
 
 export function GearIcon({ size, animated = false, className = '', label }: GearIconProps) {
+  const uid = useId();
   const style = size === undefined ? undefined : ({ '--icon-size': `${size}px` } as CSSProperties);
 
   const rootClassName = [styles.root, animated ? styles.animated : styles.static, className]
@@ -80,7 +81,7 @@ export function GearIcon({ size, animated = false, className = '', label }: Gear
       >
         <defs>
           <radialGradient
-            id="gear-steel"
+            id={`${uid}-gear-steel`}
             cx="0"
             cy="0"
             r="1"
@@ -94,7 +95,7 @@ export function GearIcon({ size, animated = false, className = '', label }: Gear
           </radialGradient>
 
           <radialGradient
-            id="gear-gold"
+            id={`${uid}-gear-gold`}
             cx="0"
             cy="0"
             r="1"
@@ -107,7 +108,7 @@ export function GearIcon({ size, animated = false, className = '', label }: Gear
           </radialGradient>
 
           <radialGradient
-            id="gear-sheen"
+            id={`${uid}-gear-sheen`}
             cx="0"
             cy="0"
             r="1"
@@ -119,7 +120,7 @@ export function GearIcon({ size, animated = false, className = '', label }: Gear
             <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
           </radialGradient>
 
-          <filter id="gear-drop" x="-30%" y="-20%" width="160%" height="150%">
+          <filter id={`${uid}-gear-drop`} x="-30%" y="-20%" width="160%" height="150%">
             <feDropShadow
               dx="0"
               dy="3"
@@ -131,7 +132,7 @@ export function GearIcon({ size, animated = false, className = '', label }: Gear
         </defs>
 
         <g className={styles.breathe}>
-          <g filter="url(#gear-drop)">
+          <g filter={`url(#${uid}-gear-drop)`}>
             {/* small gold gear, counter-rotating twice as fast */}
             <g className={styles.gearSmall}>
               <GearTeeth
@@ -141,7 +142,7 @@ export function GearIcon({ size, animated = false, className = '', label }: Gear
                 width={8}
                 height={9}
                 radius={2.5}
-                fill="url(#gear-gold)"
+                fill={`url(#${uid}-gear-gold)`}
                 stroke="#a05e08"
                 strokeWidth={1.4}
               />
@@ -149,7 +150,7 @@ export function GearIcon({ size, animated = false, className = '', label }: Gear
                 cx="99"
                 cy="38"
                 r="13"
-                fill="url(#gear-gold)"
+                fill={`url(#${uid}-gear-gold)`}
                 stroke="#a05e08"
                 strokeWidth="1.6"
               />
@@ -165,7 +166,7 @@ export function GearIcon({ size, animated = false, className = '', label }: Gear
                 width={16}
                 height={15}
                 radius={4}
-                fill="url(#gear-steel)"
+                fill={`url(#${uid}-gear-steel)`}
                 stroke="#2e3577"
                 strokeWidth={1.8}
               />
@@ -173,7 +174,7 @@ export function GearIcon({ size, animated = false, className = '', label }: Gear
                 cx="58"
                 cy="72"
                 r="30"
-                fill="url(#gear-steel)"
+                fill={`url(#${uid}-gear-steel)`}
                 stroke="#2e3577"
                 strokeWidth="2.2"
               />
@@ -190,7 +191,7 @@ export function GearIcon({ size, animated = false, className = '', label }: Gear
                 cx="58"
                 cy="72"
                 r="11.5"
-                fill="url(#gear-steel)"
+                fill={`url(#${uid}-gear-steel)`}
                 stroke="#2e3577"
                 strokeWidth="1.8"
               />
@@ -199,7 +200,7 @@ export function GearIcon({ size, animated = false, className = '', label }: Gear
 
             {/* fixed lighting: the sheen stays put while the metal turns beneath it */}
             <g className={styles.glint}>
-              <circle cx="58" cy="72" r="30" fill="url(#gear-sheen)" />
+              <circle cx="58" cy="72" r="30" fill={`url(#${uid}-gear-sheen)`} />
               <ellipse
                 cx="46"
                 cy="58"
