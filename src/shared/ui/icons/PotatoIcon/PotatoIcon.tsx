@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useId, type CSSProperties } from 'react';
 
 import styles from './PotatoIcon.module.css';
 
@@ -10,6 +10,7 @@ type PotatoIconProps = {
 };
 
 export function PotatoIcon({ size, animated = true, className = '', label }: PotatoIconProps) {
+  const uid = useId();
   const style = size === undefined ? undefined : ({ '--icon-size': `${size}px` } as CSSProperties);
 
   const rootClassName = [styles.root, animated ? styles.animated : styles.static, className]
@@ -35,7 +36,7 @@ export function PotatoIcon({ size, animated = true, className = '', label }: Pot
       >
         <defs>
           <linearGradient
-            id="potato-icon-skin"
+            id={`${uid}-potato-icon-skin`}
             x1="58"
             y1="35"
             x2="242"
@@ -49,7 +50,7 @@ export function PotatoIcon({ size, animated = true, className = '', label }: Pot
           </linearGradient>
 
           <radialGradient
-            id="potato-icon-light"
+            id={`${uid}-potato-icon-light`}
             cx="0"
             cy="0"
             r="1"
@@ -63,7 +64,7 @@ export function PotatoIcon({ size, animated = true, className = '', label }: Pot
           </radialGradient>
 
           <linearGradient
-            id="potato-icon-rim"
+            id={`${uid}-potato-icon-rim`}
             x1="66"
             y1="69"
             x2="237"
@@ -76,7 +77,7 @@ export function PotatoIcon({ size, animated = true, className = '', label }: Pot
           </linearGradient>
 
           <radialGradient
-            id="potato-icon-eye"
+            id={`${uid}-potato-icon-eye`}
             cx="0"
             cy="0"
             r="1"
@@ -88,7 +89,7 @@ export function PotatoIcon({ size, animated = true, className = '', label }: Pot
           </radialGradient>
 
           <linearGradient
-            id="potato-icon-glint"
+            id={`${uid}-potato-icon-glint`}
             x1="97"
             y1="55"
             x2="144"
@@ -100,7 +101,13 @@ export function PotatoIcon({ size, animated = true, className = '', label }: Pot
             <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
           </linearGradient>
 
-          <filter id="potato-icon-inner-shadow" x="-20%" y="-20%" width="140%" height="140%">
+          <filter
+            id={`${uid}-potato-icon-inner-shadow`}
+            x="-20%"
+            y="-20%"
+            width="140%"
+            height="140%"
+          >
             <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="blur" />
             <feOffset dx="6" dy="10" result="offsetBlur" />
             <feComposite in="offsetBlur" in2="SourceAlpha" operator="in" result="inner" />
@@ -118,11 +125,11 @@ export function PotatoIcon({ size, animated = true, className = '', label }: Pot
             <feComposite in="SourceGraphic" in2="shadow" operator="over" />
           </filter>
 
-          <filter id="potato-icon-soften" x="-30%" y="-30%" width="160%" height="160%">
+          <filter id={`${uid}-potato-icon-soften`} x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="2.4" />
           </filter>
 
-          <clipPath id="potato-icon-clip">
+          <clipPath id={`${uid}-potato-icon-clip`}>
             <path d="M151 24C203 24 237 62 246 118C257 181 239 239 196 270C157 298 99 289 68 244C37 200 39 128 61 76C80 31 111 23 151 24Z" />
           </clipPath>
         </defs>
@@ -130,26 +137,26 @@ export function PotatoIcon({ size, animated = true, className = '', label }: Pot
         <g className={styles.bodyGroup}>
           <path
             d="M151 24C203 24 237 62 246 118C257 181 239 239 196 270C157 298 99 289 68 244C37 200 39 128 61 76C80 31 111 23 151 24Z"
-            fill="url(#potato-icon-skin)"
+            fill={`url(#${uid}-potato-icon-skin)`}
             stroke="#8D3C0C"
             strokeWidth="3.2"
             strokeLinejoin="round"
-            filter="url(#potato-icon-inner-shadow)"
+            filter={`url(#${uid}-potato-icon-inner-shadow)`}
           />
 
           <path
             d="M151 27C201 27 233 64 242 119C252 178 235 234 193 265C157 291 102 283 72 240C43 198 44 131 65 80C83 37 113 27 151 27Z"
-            fill="url(#potato-icon-light)"
+            fill={`url(#${uid}-potato-icon-light)`}
           />
 
           <path
             d="M151 27C201 27 233 64 242 119C252 178 235 234 193 265C157 291 102 283 72 240C43 198 44 131 65 80C83 37 113 27 151 27Z"
             fill="none"
-            stroke="url(#potato-icon-rim)"
+            stroke={`url(#${uid}-potato-icon-rim)`}
             strokeWidth="3"
           />
 
-          <g className={styles.details} clipPath="url(#potato-icon-clip)">
+          <g className={styles.details} clipPath={`url(#${uid}-potato-icon-clip)`}>
             <ellipse cx="95" cy="83" rx="7" ry="5" fill="#B65E18" />
             <ellipse cx="121" cy="55" rx="5" ry="3.5" fill="#C86A1A" />
             <ellipse cx="158" cy="61" rx="8" ry="5.5" fill="#A94B11" />
@@ -193,7 +200,7 @@ export function PotatoIcon({ size, animated = true, className = '', label }: Pot
                 rx="15"
                 ry="9"
                 transform="rotate(-20 106 123)"
-                fill="url(#potato-icon-eye)"
+                fill={`url(#${uid}-potato-icon-eye)`}
               />
               <path
                 d="M92 121C97 128 108 132 119 126"
@@ -210,7 +217,7 @@ export function PotatoIcon({ size, animated = true, className = '', label }: Pot
                 rx="16"
                 ry="8.5"
                 transform="rotate(-12 190 166)"
-                fill="url(#potato-icon-eye)"
+                fill={`url(#${uid}-potato-icon-eye)`}
               />
               <path
                 d="M176 166C183 173 196 175 204 169"
@@ -240,11 +247,11 @@ export function PotatoIcon({ size, animated = true, className = '', label }: Pot
             </g>
           </g>
 
-          <g className={styles.glint} clipPath="url(#potato-icon-clip)">
+          <g className={styles.glint} clipPath={`url(#${uid}-potato-icon-clip)`}>
             <path
               d="M94 58C111 42 132 43 142 55C151 66 140 80 130 93C119 108 112 129 106 148C97 129 88 111 83 91C79 75 83 67 94 58Z"
-              fill="url(#potato-icon-glint)"
-              filter="url(#potato-icon-soften)"
+              fill={`url(#${uid}-potato-icon-glint)`}
+              filter={`url(#${uid}-potato-icon-soften)`}
             />
             <ellipse
               cx="118"

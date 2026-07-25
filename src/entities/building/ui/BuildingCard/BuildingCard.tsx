@@ -327,7 +327,7 @@ function BuildButton({
     <div className="building-card__build-block">
       <button
         type="button"
-        className="building-card__build-button glass-btn"
+        className="building-card__build-button glass-btn glass-btn--nested"
         onClick={() => buyBuilding(config.id, quantity)}
         disabled={!canBuild}
         aria-label={t('buildingCard.buildCountAria', {

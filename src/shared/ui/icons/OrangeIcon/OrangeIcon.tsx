@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useId, type CSSProperties } from 'react';
 
 import styles from './OrangeIcon.module.css';
 
@@ -26,6 +26,7 @@ const PORES: ReadonlyArray<{ x: number; y: number; r: number }> = [
 ];
 
 export function OrangeIcon({ size, animated = false, className = '', label }: OrangeIconProps) {
+  const uid = useId();
   const style = size === undefined ? undefined : ({ '--icon-size': `${size}px` } as CSSProperties);
 
   const rootClassName = [styles.root, animated ? styles.animated : styles.static, className]
@@ -51,7 +52,7 @@ export function OrangeIcon({ size, animated = false, className = '', label }: Or
       >
         <defs>
           <radialGradient
-            id="orange-peel"
+            id={`${uid}-orange-peel`}
             cx="0"
             cy="0"
             r="1"
@@ -65,7 +66,7 @@ export function OrangeIcon({ size, animated = false, className = '', label }: Or
           </radialGradient>
 
           <radialGradient
-            id="orange-sheen"
+            id={`${uid}-orange-sheen`}
             cx="0"
             cy="0"
             r="1"
@@ -78,7 +79,7 @@ export function OrangeIcon({ size, animated = false, className = '', label }: Or
           </radialGradient>
 
           <linearGradient
-            id="orange-leaf"
+            id={`${uid}-orange-leaf`}
             x1="70"
             y1="20"
             x2="100"
@@ -89,7 +90,7 @@ export function OrangeIcon({ size, animated = false, className = '', label }: Or
             <stop className={styles.leafB} offset="1" />
           </linearGradient>
 
-          <filter id="orange-drop" x="-30%" y="-20%" width="160%" height="150%">
+          <filter id={`${uid}-orange-drop`} x="-30%" y="-20%" width="160%" height="150%">
             <feDropShadow
               dx="0"
               dy="3"
@@ -102,7 +103,7 @@ export function OrangeIcon({ size, animated = false, className = '', label }: Or
 
         <g className={styles.float}>
           <g className={styles.bob}>
-            <g filter="url(#orange-drop)">
+            <g filter={`url(#${uid}-orange-drop)`}>
               {/* branch stub */}
               <path
                 d="M64 34 C64 28 66 23 71 19"
@@ -116,7 +117,7 @@ export function OrangeIcon({ size, animated = false, className = '', label }: Or
               <g className={styles.leaf}>
                 <path
                   d="M71 24 C82 14 98 15 104 26 C96 36 80 37 71 28 Z"
-                  fill="url(#orange-leaf)"
+                  fill={`url(#${uid}-orange-leaf)`}
                   stroke="#3f6522"
                   strokeWidth="1.6"
                   strokeLinejoin="round"
@@ -136,7 +137,7 @@ export function OrangeIcon({ size, animated = false, className = '', label }: Or
                 cx="64"
                 cy="74"
                 r="38"
-                fill="url(#orange-peel)"
+                fill={`url(#${uid}-orange-peel)`}
                 stroke="#a84e06"
                 strokeWidth="2.4"
               />
@@ -158,7 +159,7 @@ export function OrangeIcon({ size, animated = false, className = '', label }: Or
               </g>
 
               {/* soft sheen + moving glint */}
-              <circle cx="64" cy="74" r="38" fill="url(#orange-sheen)" />
+              <circle cx="64" cy="74" r="38" fill={`url(#${uid}-orange-sheen)`} />
               <g className={styles.glint}>
                 <ellipse
                   cx="48"

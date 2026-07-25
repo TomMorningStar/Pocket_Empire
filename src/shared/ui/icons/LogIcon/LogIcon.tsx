@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useId, type CSSProperties } from 'react';
 
 import styles from './LogIcon.module.css';
 
@@ -10,6 +10,7 @@ type LogIconProps = {
 };
 
 export function LogIcon({ size, animated = false, className = '', label }: LogIconProps) {
+  const uid = useId();
   const style = size === undefined ? undefined : ({ '--icon-size': `${size}px` } as CSSProperties);
 
   const rootClassName = [styles.root, animated ? styles.animated : styles.static, className]
@@ -35,7 +36,7 @@ export function LogIcon({ size, animated = false, className = '', label }: LogIc
       >
         <defs>
           <linearGradient
-            id="log-bark"
+            id={`${uid}-log-bark`}
             x1="34"
             y1="42"
             x2="108"
@@ -47,7 +48,7 @@ export function LogIcon({ size, animated = false, className = '', label }: LogIc
             <stop className={styles.barkC} offset="1" />
           </linearGradient>
           <radialGradient
-            id="log-rings"
+            id={`${uid}-log-rings`}
             cx="0"
             cy="0"
             r="1"
@@ -58,17 +59,17 @@ export function LogIcon({ size, animated = false, className = '', label }: LogIc
             <stop className={styles.ringB} offset="0.5" />
             <stop className={styles.ringC} offset="1" />
           </radialGradient>
-          <clipPath id="log-body-clip">
+          <clipPath id={`${uid}-log-body-clip`}>
             <rect x="34" y="44" width="72" height="52" rx="26" />
           </clipPath>
-          <filter id="log-drop" x="-30%" y="-25%" width="160%" height="155%">
+          <filter id={`${uid}-log-drop`} x="-30%" y="-25%" width="160%" height="155%">
             <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#2a1608" floodOpacity="0.46" />
           </filter>
         </defs>
 
         <g className={styles.float}>
           <g className={styles.breathe}>
-            <g className={styles.tilt} filter="url(#log-drop)">
+            <g className={styles.tilt} filter={`url(#${uid}-log-drop)`}>
               {/* trunk */}
               <rect
                 x="34"
@@ -76,13 +77,13 @@ export function LogIcon({ size, animated = false, className = '', label }: LogIc
                 width="72"
                 height="52"
                 rx="26"
-                fill="url(#log-bark)"
+                fill={`url(#${uid}-log-bark)`}
                 stroke="#2e1608"
                 strokeWidth="3"
               />
 
               {/* bark ridges: alternating grooves and highlight strips, clipped to the trunk silhouette */}
-              <g clipPath="url(#log-body-clip)">
+              <g clipPath={`url(#${uid}-log-body-clip)`}>
                 <path
                   d="M28 50 C56 45 84 45 112 50"
                   fill="none"
@@ -131,7 +132,7 @@ export function LogIcon({ size, animated = false, className = '', label }: LogIc
                 cy="70"
                 rx="17"
                 ry="26"
-                fill="url(#log-rings)"
+                fill={`url(#${uid}-log-rings)`}
                 stroke="#2e1608"
                 strokeWidth="3"
               />

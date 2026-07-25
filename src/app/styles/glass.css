@@ -26,6 +26,22 @@
   box-shadow: 0 4px 10px rgb(0 0 0 / 14%);
 }
 
+/*
+ * A `.glass-btn` that lives entirely inside an already-blurred `.glass` surface
+ * (e.g. a card's own build button) doesn't need a second `backdrop-filter`
+ * capture of the same pixels underneath it — same idea as `.glass-icon` above,
+ * applied to buttons. Border ring, reflection, and hover/active/focus states
+ * are untouched; only the redundant blur is skipped, compensated with the same
+ * resting box-shadow `.glass-icon` uses so the button still reads as a raised
+ * surface. Opt-in per button — most `.glass-btn` usages sit directly on the
+ * page background and still need their own real blur.
+ */
+.glass-btn--nested {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 14%);
+}
+
 /* soft internal reflection, kept below content */
 .glass::after,
 .glass-btn::after {
